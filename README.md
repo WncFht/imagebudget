@@ -1,5 +1,7 @@
 # ImageBudget
 
+**Experimental branch.** [WebSocket bridge and isolated tests](docs/websocket.md). The managed service still uses HTTP.
+
 A local gateway for image-heavy Codex conversations on macOS and Linux. It reduces large PNG tool results without deleting messages, changing pixel dimensions or rewriting transcripts.
 
 [中文安装指南](docs/guide.zh-CN.md) · [Benchmarks](#benchmarks) · [Tests and measurements](docs/tests.zh-CN.md) · [Contributing](CONTRIBUTING.md)
