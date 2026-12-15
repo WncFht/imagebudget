@@ -56,13 +56,14 @@ class Mock(http.server.BaseHTTPRequestHandler):
             self.wfile.write(("data: "+json.dumps(dict(type="response."+kind, **value))+"\n\n").encode())
 
 
-def exercise(url):
+def exercise(url, websocket=False):
     (home / "config.toml").write_text(f'''model_provider = "local"
 model = "gpt-5.4"
 [model_providers.local]
 name = "local"
 base_url = "{url}"
 wire_api = "responses"
+supports_websockets = {str(websocket).lower()}
 stream_max_retries = 0
 request_max_retries = 0
 ''')
@@ -108,24 +109,25 @@ request_max_retries = 0
         p.wait(timeout=5)
 
 
-ib, codex = [str(Path(p).resolve()) for p in sys.argv[1:]]
-mock = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Mock)
-threading.Thread(target=mock.serve_forever, daemon=True).start()
-upstream = f"http://127.0.0.1:{mock.server_port}/v1"
-with tempfile.TemporaryDirectory() as d:
-    home = Path(d).resolve()
-    (home / "probe.png").write_bytes(png())
-    proxy = subprocess.Popen([ib, "serve", "--port", "0", "--upstream", upstream],
-                             stderr=subprocess.PIPE, text=True)
-    try:
-        local = proxy.stderr.readline().strip().split()[-1]
-        assert local.startswith("http://127.0.0.1:")
-        records = []
-        exercise(local)
-        assert len(records) == 3 and len(records[1][1]) == 1
-        assert records[1][1] == records[2][1], "tool image replay drift"
-        assert records[1][1][0][0].startswith("data:image/jpeg")
-        print("PASS", [n for n,_ in records], "stable replay")
-    finally:
-        proxy.terminate()
-        proxy.wait(timeout=6)
+if __name__ == "__main__":
+    ib, codex = [str(Path(p).resolve()) for p in sys.argv[1:]]
+    mock = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Mock)
+    threading.Thread(target=mock.serve_forever, daemon=True).start()
+    upstream = f"http://127.0.0.1:{mock.server_port}/v1"
+    with tempfile.TemporaryDirectory() as d:
+        home = Path(d).resolve()
+        (home / "probe.png").write_bytes(png())
+        proxy = subprocess.Popen([ib, "serve", "--port", "0", "--upstream", upstream],
+                                 stderr=subprocess.PIPE, text=True)
+        try:
+            local = proxy.stderr.readline().strip().split()[-1]
+            assert local.startswith("http://127.0.0.1:")
+            records = []
+            exercise(local)
+            assert len(records) == 3 and len(records[1][1]) == 1
+            assert records[1][1] == records[2][1], "tool image replay drift"
+            assert records[1][1][0][0].startswith("data:image/jpeg")
+            print("PASS", [n for n,_ in records], "stable replay")
+        finally:
+            proxy.terminate()
+            proxy.wait(timeout=6)

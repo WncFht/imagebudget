@@ -53,9 +53,11 @@ func run() error {
 	include := fs.Bool("include-original", false, "allow deterministic processing of original-detail tool PNGs from first use")
 	cache := fs.Int("cache-mib", 32, "in-memory image cache MiB (0 to 128)")
 	var upstream string
+	var ws bool
 	var port int
 	var observe, dry, external bool
 	if mode == "serve" {
+		fs.BoolVar(&ws, "websocket", false, "experimental Responses WebSocket transport")
 		fs.StringVar(&upstream, "upstream", "", "fixed API base including its path")
 	}
 	if mode != "check" {
@@ -87,7 +89,7 @@ func run() error {
 		fmt.Printf("decoded=%d candidate=%d eligible=%d changed=%d local_hits=%d over_target=%t\n", s.Before, s.After, s.Found, s.Changed, s.Hits, s.After > n)
 		return e
 	}
-	handler, e := gateway.New(gateway.Options{Upstream: upstream, Budget: n, IncludeOriginal: *include, CacheBytes: *cache << 20, Observe: observe, Log: log.New(os.Stderr, "", 0)})
+	handler, e := gateway.New(gateway.Options{WebSocket: ws, Upstream: upstream, Budget: n, IncludeOriginal: *include, CacheBytes: *cache << 20, Observe: observe, Log: log.New(os.Stderr, "", 0)})
 	if e != nil {
 		return e
 	}

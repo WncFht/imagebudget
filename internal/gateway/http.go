@@ -24,6 +24,7 @@ import (
 const MaxBody = 96 << 20
 
 type Options struct {
+	WebSocket       bool
 	Upstream        string
 	Budget          int
 	IncludeOriginal bool
@@ -33,7 +34,11 @@ type Options struct {
 }
 
 func (o Options) ID() string {
-	return fmt.Sprintf("%x", sha256.Sum256([]byte(fmt.Sprintf("%s|%d|%t|%t|%d", o.Upstream, o.Budget, o.IncludeOriginal, o.Observe, o.CacheBytes))))[:24]
+	key := fmt.Sprintf("%s|%d|%t|%t|%d", o.Upstream, o.Budget, o.IncludeOriginal, o.Observe, o.CacheBytes)
+	if o.WebSocket {
+		key += "|ws"
+	}
+	return fmt.Sprintf("%x", sha256.Sum256([]byte(key)))[:24]
 }
 
 type counters struct{ requests, changed, hits, over atomic.Uint64 }
@@ -71,6 +76,10 @@ func New(o Options) (http.Handler, error) {
 			return
 		}
 		if r.Header.Get("Upgrade") != "" {
+			if o.WebSocket {
+				wsBridge{*u, engine, o, slot, &counts}.serve(w, r)
+				return
+			}
 			http.Error(w, "HTTP Responses only; disable WebSocket transport", 400)
 			return
 		}
