@@ -1,12 +1,10 @@
 # ImageBudget
 
-**Experimental branch.** [WebSocket bridge and isolated tests](docs/websocket.md). The managed service still uses HTTP.
+[中文指南](docs/guide.zh-CN.md) · [Quick start](#quick-start) · [Benchmarks](#benchmarks) · [WebSocket](docs/websocket.md) · [Contributing](CONTRIBUTING.md) · [MIT](LICENSE)
 
-A local gateway for image-heavy Codex conversations on macOS and Linux. It reduces large PNG tool results without deleting messages, changing pixel dimensions or rewriting transcripts.
+ImageBudget is a local gateway for Codex on macOS and Linux. It shrinks eligible PNG tool results before they reach your Responses provider. It keeps every image at its original dimensions, preserves user attachments and leaves your conversation files untouched.
 
-[中文安装指南](docs/guide.zh-CN.md) · [Benchmarks](#benchmarks) · [Tests and measurements](docs/tests.zh-CN.md) · [Contributing](CONTRIBUTING.md)
-
-**Release candidate.** The installer targets an existing custom HTTP Responses provider. Check which host actually runs Codex before installing. A local CLI, VS Code extension and desktop app can share one provider. Remote SSH may use a different host and configuration.
+**Compatibility.** The managed service uses HTTP with an existing custom Responses provider. WebSocket support is experimental and available through `serve --websocket`. Check the [deployment guide](#choose-a-deployment) for shared machines and remote workspaces.
 
 ## Benchmarks
 
@@ -14,7 +12,7 @@ A local gateway for image-heavy Codex conversations on macOS and Linux. It reduc
 
 ![Nine synthetic requests. HTTP full history fell from 58.73 to 16.69 MB. Experimental WebSocket incremental input fell from 10.70 to 3.03 MB.](docs/bench/payload.svg)
 
-Compare the two bars **within each transport**. [Experimental WebSocket](https://github.com/WncFht/imagebudget/blob/experimental/responses-websocket/docs/websocket.md) sends only new input after the first request. The main release uses HTTP. These figures measure JSON at the next hop. Actual transfer savings depend on your images and transport.
+Compare the two bars **within each transport**. The [WebSocket trial](docs/websocket.md) sent only incremental input after the first request. HTTP replayed the full history. These figures measure JSON at the next hop. Actual transfer savings depend on your images and transport.
 
 - **Stable replay.** All 36 replays of the eight images matched their first optimized output byte-for-byte. The synthetic tool PNGs measured 37.77–37.94 dB RGB PSNR after conversion.
 - **Low text overhead.** Median loopback time rose from 0.076 to 0.114 ms across 500 requests per path.
@@ -31,16 +29,30 @@ For 30 distinct synthetic images, the median local HTTP round trip fell from **4
 
 [Method and P95 results](bench/README.md) · [Raw samples](bench/m4.json) · Reproduce locally with `make bench` or `make bench-ws`.
 
-## Try it
+## Quick start
 
-Build with Go 1.27.4 or later. The executable needs no language runtime.
+Download the [release candidate](https://github.com/WncFht/imagebudget/releases/tag/v0.2.0-rc.2) for your OS and CPU, or build from source with Go 1.27.4 or later. The archives are unsigned. Each includes a standalone executable, guides and license notices.
 
 ```sh
+git clone https://github.com/WncFht/imagebudget.git
+cd imagebudget
 make build
 ./bin/imagebudget install --dry-run
 ```
 
-For a single-user Mac or a Linux user session with systemd, review the dry run and choose **one** install mode.
+The dry run reads the selected provider without changing settings. In a downloaded archive, use `./imagebudget` in place of `./bin/imagebudget`. Keep credentials in the client. Do not run the installer with sudo.
+
+## Choose a deployment
+
+| Environment | Recommended mode |
+| --- | --- |
+| macOS, single user | Managed launchd agent |
+| Linux, user systemd available | Managed user service |
+| Linux container or shared storage | Foreground process and host-local configuration |
+| WebSocket-capable custom provider | [Isolated foreground trial](docs/websocket.md) |
+| Built-in sign-in without a custom provider URL | Keep the existing direct route |
+
+A CLI, VS Code extension and desktop app that read the same local provider settings can all use one managed service. Remote SSH clients may use a different host. Review the dry run and choose **one** mode.
 
 | Command | Behavior |
 | --- | --- |
@@ -82,4 +94,6 @@ These are separate actions. Disable or uninstall restores the saved URL before s
 
 For an update, keep the previous executable. Disable the current service, run `update` with the newly verified executable, then run `enable` and `doctor`. Roll back using the same steps with the old executable. No automatic downloads.
 
-Third-party license texts are in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt). No project-wide open-source license has been selected yet.
+## Project
+
+[MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.txt) · [Changelog](CHANGELOG.md) · [Security reporting](SECURITY.md) · [Test report in Chinese](docs/tests.zh-CN.md)

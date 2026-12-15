@@ -13,11 +13,11 @@ make bench-chart   # render the published data in bench/m4.json
 uv run bench/plot.py bin/run.json bin/charts
 ```
 
-The combined run requires the [experimental revision](https://github.com/WncFht/imagebudget/commit/45b9e1f5026a0b27535fabc65962d5a46bc76abf) in your Git object store. For a shallow or single-branch clone, fetch it first with `git fetch origin experimental/responses-websocket`. The target exports that revision under `bin/` and builds it separately. The working branch and installed proxy stay untouched. An HTTP-only result renders the latency chart alone.
+Both targets build the current checkout. The combined run starts the same executable twice, enabling WebSocket support only for the second process. An HTTP-only result renders the latency chart alone. The published sample predates the merge, so its JSON records the separate experimental commit.
 
 ## What was measured
 
-The reference run used an Apple M4, macOS arm64, Go 1.27.5 and ImageBudget 0.2.0-rc.1 with the default 32 MiB local cache. The HTTP implementation was [d5b8037](https://github.com/WncFht/imagebudget/commit/d5b8037), and the experimental adapter revision is recorded in the JSON. This is a controlled synthetic workload. It measures bytes received at the next hop and elapsed time on one machine. Internet bandwidth, headers, WebSocket framing, model inference, token billing and remote prompt cache hit rates are outside these measurements.
+The reference run used an Apple M4, macOS arm64, Go 1.27.5 and ImageBudget 0.2.0-rc.1 with the default 32 MiB local cache. The HTTP implementation was [d5b8037](https://github.com/WncFht/imagebudget/commit/d5b8037), and the WebSocket adapter was [45b9e1f](https://github.com/WncFht/imagebudget/commit/45b9e1f5026a0b27535fabc65962d5a46bc76abf). This is a controlled synthetic workload. It measures bytes received at the next hop and elapsed time on one machine. Internet bandwidth, headers, WebSocket framing, model inference, token billing and remote prompt cache hit rates are outside these measurements.
 
 ### Nine requests with eight images
 

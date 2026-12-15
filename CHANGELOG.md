@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0-rc.2
+
+- Included the experimental WebSocket bridge in the main executable, with explicit opt-in for foreground use.
+- Added cancellation, partial-disconnect and HTTP replay tests.
+- Unified the benchmark targets so they work from one checkout.
+- Added installation guides in English and Chinese and adopted the MIT license.
+
 ## 0.2.0-rc.1
 
 - Added user-service management for launchd and systemd, plus externally supervised operation.

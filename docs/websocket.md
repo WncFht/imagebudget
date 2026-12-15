@@ -1,6 +1,6 @@
 # Experimental Responses WebSocket bridge
 
-This branch adds an opt-in foreground transport. The managed installer, released HTTP behavior and the user's existing provider stay unchanged. Never point a shared default configuration at a test listener.
+The main binary includes WebSocket support behind `serve --websocket`. The managed installer uses HTTP. Never point a shared default configuration at a test listener.
 
 ## Contract
 
@@ -14,14 +14,14 @@ See [Responses WebSocket mode](https://developers.openai.com/api/docs/guides/web
 
 ## Isolated trial
 
-Build the experimental binary separately. Use an upstream that actually supports WebSocket upgrades and Responses continuation. Use the original upstream URL, not the installed ImageBudget port.
+Use the existing binary with an upstream that accepts WebSocket upgrades and Responses continuation. Point it at the original upstream URL.
 
 ```sh
-go build -o bin/imagebudget-ws ./cmd/imagebudget
-./bin/imagebudget-ws serve --websocket --port 17892 --upstream https://example.org/v1
+make build
+./bin/imagebudget serve --websocket --port 17892 --upstream https://example.org/v1
 ```
 
-Use a dedicated Codex profile file under CODEX_HOME. Change example to the existing custom provider ID. Do not modify the main provider during this trial.
+Copy the [WebSocket profile example](../examples/ib-ws.config.toml) to a new `$CODEX_HOME/ib-ws.config.toml` file (default directory `~/.codex`). Change example to the existing custom provider ID. Do not modify the main provider during this trial.
 
 ```toml
 [model_providers.example]
@@ -35,8 +35,8 @@ If the file is named ib-ws.config.toml, start a new conversation with `codex --p
 
 ```sh
 make test
-python3 tests/runtime.py bin/imagebudget-ws "$(command -v codex)"
-uv run tests/runtime_ws.py bin/imagebudget-ws "$(command -v codex)"
+python3 tests/runtime.py bin/imagebudget "$(command -v codex)"
+uv run tests/runtime_ws.py bin/imagebudget "$(command -v codex)"
 ```
 
 The Go tests cover fragmented requests, a warmup, a metadata-preserving tool delta, append, cancel forwarding, unknown text, binary pass-through, normal close, a fresh connection, 429 handshake propagation and opt-in gating. The Python test uses a local synthetic service and an isolated app-server. Substitute the path of the bundled binary to exercise a different client runtime. The WebSocket integration test downloads a pinned test-only Python dependency through uv.
@@ -47,7 +47,7 @@ In a macOS sample, all three runtimes sent the tool image once. A subsequent tex
 
 Validate each production upstream's real continuation behavior, routing headers, advertised size, idle timeouts, interruption, reconnection and HTTP fallback. Test multiplexing under load and graceful shutdown of upgraded sockets. Verify the model's reported cached tokens and time to first token. The current experiment buffers a whole message up to 96 MiB per connection, does not pool sockets or enable per-message compression, and does not implement automatic replay or conversion to SSE. Do not use it for large concurrent workloads.
 
-### Recovery checks
+## Recovery checks
 
 Run `go test -race -count=3 -timeout 75s -run Socket ./internal/gateway` to repeat the socket tests. In addition to normal close and handshake failure, the recovery suite interrupts an active stream, checks that the bridge did not submit a second request, and explicitly replays the input over HTTP. It compares the decoded request bytes after stripping the WebSocket event envelope. A second test interleaves two synthetic streams and cancels one while the other finishes.
 

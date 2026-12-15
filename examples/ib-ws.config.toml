@@ -1,0 +1,5 @@
+# For an isolated CLI trial, replace example with your custom provider ID.
+# Start imagebudget serve --websocket on port 17892 before using this profile.
+[model_providers.example]
+base_url = "http://127.0.0.1:17892/v1"
+supports_websockets = true

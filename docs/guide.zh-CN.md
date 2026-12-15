@@ -1,8 +1,8 @@
-# ImageBudget 0.2.0-rc.1
+# ImageBudget 中文指南
 
 macOS 与 Linux 上的本地 Responses 图片适配器。面向已经配置自定义 HTTP provider 的 Codex CLI、VS Code Codex 扩展和桌面端。只处理工具返回的部分 PNG，所有模型参数和消息保持原顺序。单个程序管理一个上游，不要求有 ccLoad。
 
-这是一份未签名候选版。推荐从源码构建。未连接生产中转，未证明真实模型的缓存命中率和视觉任务准确率不变。详见 [测试报告](tests.zh-CN.md)。
+当前为候选版，推荐从源码构建。真实模型测试只覆盖少量合成样本，无法保证所有渠道的模型缓存命中率或视觉任务准确率。详见 [测试报告](tests.zh-CN.md)。
 
 ## 性能实测
 
@@ -10,7 +10,7 @@ macOS 与 Linux 上的本地 Responses 图片适配器。面向已经配置自�
 
 ![HTTP 全量历史和实验版 WebSocket 增量输入各自开启优化前后的累计正文大小](bench/payload.svg)
 
-图中每组内比较直连与优化结果。WebSocket 属于实验分支。测量位置是本机测试服务的接收端，未调用模型。工具图均为 high，默认保护的 original 图片不参与有损优化。详见[基准方法和复现命令](../bench/README.md)。
+图中每组内比较直连与优化结果。[WebSocket](websocket.md) 已合入主线，仅限前台显式开启。测量位置是本机测试服务的接收端，未调用模型。工具图均为 high，默认保护的 original 图片不参与有损优化。详见[基准方法和复现命令](../bench/README.md)。
 
 ## 先选择运行模式
 
@@ -26,15 +26,18 @@ macOS 与 Linux 上的本地 Responses 图片适配器。面向已经配置自�
 
 ## 安装
 
-二进制包解压后，先在解压目录执行以下命令。
+可从[候选版本页面](https://github.com/WncFht/imagebudget/releases/tag/v0.2.0-rc.2)下载对应架构的压缩包，解压后直接执行 ./imagebudget install --dry-run。候选版未签名。若自行编译，请使用 Go 1.27.4 或更新版本与 make。以下命令构建并检查配置，不会启动后台服务。
 
 ```sh
-shasum -a 256 -c SHA256SUMS
+git clone https://github.com/WncFht/imagebudget.git
+cd imagebudget
+make build
+cd bin
 ./imagebudget version
 ./imagebudget install --dry-run
 ```
 
-Linux 也可用 sha256sum -c SHA256SUMS。校验和只用于检测损坏。预览包未公证，无法确认来源时请从源码构建。保留原始程序以便管理和回滚。
+保留这个程序以便停用和回滚。以下命令从 bin 目录或解压后的程序目录执行。
 
 在没有运行中任务的时间窗口，选下列一种模式安装。模式由启动参数确定。切换模式时，先卸载当前版本再重装。
 
@@ -86,14 +89,18 @@ CLI 临时接入可以复制 examples/imagebudget.config.toml 到 CODEX_HOME，�
 
 离线检查可用 ./imagebudget check --include-original < request.json，输入必须是单个已解压的 Responses JSON。不会输出原图或请求正文。
 
+## WebSocket 实验模式
+
+仅用于支持 Responses WebSocket 的上游。前台运行 `./imagebudget serve --websocket --port 17892 --upstream https://example.org/v1`，先替换示例上游地址。将[独立试用配置](../examples/ib-ws.config.toml)放在实际 CODEX_HOME 下，替换提供方 ID，再执行 `codex --profile ib-ws`。不带此 profile 时继续使用原配置。托管服务仍使用 HTTP。增量续接依赖上游支持，网关在下一跳可能改用 HTTP。
+
 ## 图片策略、缓存与边界
 
 - 默认仅对工具结果内联的较大 PNG 尝试重编码。小于 256 KiB 的图片 URL、用户附件、现有 JPEG、低细节模式、远程引用、非不透明图、动画、部分色彩与方向元数据均跳过。每图 URL 最大 24 MiB、最大单边 8192、最多 1200 万像素。跳过意味着原样保留。
 - 从原图分别尝试 JPEG 91 和 95。至少节省 25% 且解码后通过全图及局部 RGB 均方误差检查才替换。全图 MSE 上限 25，32×32 区块 MSE 上限 144。尺寸、detail、调用 ID 和上下文参数均保留。JPEG 有损，科研图、小字、像素与颜色敏感工作优先用直连或观察模式。
 - 图片决定仅依赖内容与固定策略。新增后续消息、总大小变化、缓存淘汰不会主动改变旧图。不会为了达标删图、降分辨率或跨轮切换编码。--budget-mib 是诊断提醒值，默认 12 MiB，并非硬性压缩保证。之前 0.1 的 --allow-old-original 已撤销。
 - 默认本机 LRU 最多保存 32 MiB 编码结果和 128 条决定，--cache-mib 取值 0–128，0 表示关闭。缓存不落盘。总进程内存包括解码像素、JSON 和网络缓冲，会超过缓存容量。并发大包变换串行执行，流式回答不占变换槽。
-- 仅支持 POST /v1/responses、/v1/responses/compact 与 GET 或 HEAD /v1/models，支持普通、gzip、Zstd 请求和 SSE 响应。未知端点、浏览器 Origin、WebSocket 升级和签名请求不适用。编码与解码后的单个请求各有 96 MiB 本地处理上限。超大请求可能被本地或上游拒绝。无应用层自动重试。
+- 默认 HTTP 路径支持 POST /v1/responses、/v1/responses/compact 与 GET 或 HEAD /v1/models，支持普通、gzip、Zstd 请求和 SSE 响应。默认不处理未知端点、浏览器 Origin、WebSocket 升级和签名请求。编码与解码后的单个请求各有 96 MiB 本地处理上限。超大请求可能被本地或上游拒绝。无应用层自动重试。
 
 ## 源码
 
-Go 1.27.4 或更新版本。make build 生成 bin/imagebudget，make test 验证模块、静态检查及竞态，make dist 在 dist 下构建四个目标和 SHA256SUMS。构建使用 Go、make 和 shasum，集成测试另用 Python 3。运行发行二进制无需这些工具。正式公开前还需确认项目许可证、仓库路径、签名、公证与发布流程。第三方许可见 THIRD_PARTY_NOTICES.txt。
+Go 1.27.4 或更新版本。make build 生成 bin/imagebudget，make test 验证模块、静态检查及竞态，make dist 在 dist 下构建四个目标和 SHA256SUMS。构建使用 Go、make 和 shasum，集成测试另用 Python 3。运行发行二进制无需这些工具。项目采用 [MIT 许可证](../LICENSE)。[第三方声明](../THIRD_PARTY_NOTICES.txt)随源码提供。
