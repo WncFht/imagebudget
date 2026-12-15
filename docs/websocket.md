@@ -46,3 +46,9 @@ In a macOS sample, all three runtimes sent the tool image once. A subsequent tex
 ## Before enabling in a managed service
 
 Validate each production upstream's real continuation behavior, routing headers, advertised size, idle timeouts, interruption, reconnection and HTTP fallback. Test multiplexing under load and graceful shutdown of upgraded sockets. Verify the model's reported cached tokens and time to first token. The current experiment buffers a whole message up to 96 MiB per connection, does not pool sockets or enable per-message compression, and does not implement automatic replay or conversion to SSE. Do not use it for large concurrent workloads.
+
+### Recovery checks
+
+Run `go test -race -count=3 -timeout 75s -run Socket ./internal/gateway` to repeat the socket tests. In addition to normal close and handshake failure, the recovery suite interrupts an active stream, checks that the bridge did not submit a second request, and explicitly replays the input over HTTP. It compares the decoded request bytes after stripping the WebSocket event envelope. A second test interleaves two synthetic streams and cancels one while the other finishes.
+
+An HTTP fallback here is initiated by the test client. This test does not promise automatic recovery inside Codex or guarantee that every provider implements cancellation. A successful local WebSocket upgrade is also insufficient to infer the protocol used by a gateway's next hop. Confirm that separately with its transport metrics.
