@@ -71,6 +71,11 @@ def save(fig, folder, name):
     fig.savefig(
         folder / (name + ".svg"), metadata={"Date": None, "Creator": "ImageBudget"}
     )
+    # Matplotlib leaves trailing blanks in multiline SVG paths.
+    svg = folder / (name + ".svg")
+    svg.write_text(
+        "".join(line.rstrip() + "\n" for line in svg.read_text().splitlines())
+    )
     fig.savefig(folder / (name + ".png"), dpi=180)
     plt.close(fig)
 
