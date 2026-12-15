@@ -1,0 +1,4 @@
+# Replace example with your existing custom provider ID.
+[model_providers.example]
+base_url = "http://127.0.0.1:17891/v1"
+supports_websockets = false
