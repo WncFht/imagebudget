@@ -19,7 +19,7 @@ import (
 	"time"
 )
 
-var version = "0.2.0-rc.1"
+var version = "0.2.0-rc.2"
 
 func main() {
 	if err := run(); err != nil {
@@ -37,7 +37,7 @@ func run() error {
 		fmt.Println(version)
 		return nil
 	case "--help", "-h", "help":
-		fmt.Println("imagebudget install [--dry-run] [--external] [--observe] [--include-original]\nimagebudget status | doctor | disable | enable | update | uninstall\nimagebudget serve --upstream URL [--budget-mib 12] [--observe]\nimagebudget check < request.json\nimagebudget version")
+		fmt.Println("imagebudget install [--dry-run] [--external] [--observe] [--include-original]\nimagebudget status | doctor | disable | enable | update | uninstall\nimagebudget serve --upstream URL [--budget-mib 12] [--observe] [--websocket]\nimagebudget check < request.json\nimagebudget version")
 		return nil
 	case "status", "doctor", "disable", "enable", "update", "uninstall":
 		if len(os.Args) != 2 {
